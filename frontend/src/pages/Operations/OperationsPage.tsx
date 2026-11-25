@@ -48,24 +48,24 @@ function ChecklistsTab() {
     load();
   }
 
-  function List({ title, type, items }: { title: string; type: string; items: ChecklistItem[] }) {
-    const done = items.filter((i) => i.isDone).length;
-    return (
-      <div className="card">
-        <h3 style={{ marginTop: 0 }}>{title} ({done}/{items.length})</h3>
-        {items.map((i) => (
-          <label key={i.id} style={{ display: 'block', marginBottom: 6 }}>
-            <input type="checkbox" checked={i.isDone} onChange={() => toggle(type, i.id)} /> {i.title}
-          </label>
-        ))}
-      </div>
-    );
-  }
-
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 16 }}>
-      <List title="Открытие сервиса" type="open" items={open} />
-      <List title="Закрытие сервиса" type="close" items={close} />
+    <div className="grid-2">
+      <ChecklistList title="Открытие сервиса" type="open" items={open} onToggle={toggle} />
+      <ChecklistList title="Закрытие сервиса" type="close" items={close} onToggle={toggle} />
+    </div>
+  );
+}
+
+function ChecklistList({ title, type, items, onToggle }: { title: string; type: string; items: ChecklistItem[]; onToggle: (type: string, id: string) => void }) {
+  const done = items.filter((i) => i.isDone).length;
+  return (
+    <div className="card">
+      <h3 style={{ marginTop: 0 }}>{title} ({done}/{items.length})</h3>
+      {items.map((i) => (
+        <label key={i.id} style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 6, cursor: 'pointer' }}>
+          <input type="checkbox" checked={i.isDone} onChange={() => onToggle(type, i.id)} /> {i.title}
+        </label>
+      ))}
     </div>
   );
 }

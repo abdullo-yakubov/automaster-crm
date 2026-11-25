@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { ordersService } from '../../services/orders.service';
+import { apiError } from '../../services/features.service';
 import { mechanicsService } from '../../services/mechanics.service';
 import { StatusBadge, LicensePlate } from '../../components/UI/Badge';
 import { Modal } from '../../components/UI/Modal';
@@ -13,7 +15,10 @@ export function OrdersPage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [search, setSearch] = useState('');
-  const [showCreate, setShowCreate] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const showCreate = searchParams.get('new') === '1';
+  const prefillService = searchParams.get('service') ?? '';
+  const setShowCreate = (open: boolean) => setSearchParams(open ? { new: '1' } : {}, { replace: true });
   const [mechanics, setMechanics] = useState<Mechanic[]>([]);
 
   async function load() {
@@ -118,6 +123,7 @@ export function OrdersPage() {
       {showCreate && (
         <CreateOrderModal
           mechanics={mechanics}
+          prefillService={prefillService}
           onClose={() => setShowCreate(false)}
           onCreated={() => {
             setShowCreate(false);
@@ -131,10 +137,12 @@ export function OrdersPage() {
 
 function CreateOrderModal({
   mechanics,
+  prefillService,
   onClose,
   onCreated,
 }: {
   mechanics: Mechanic[];
+  prefillService: string;
   onClose: () => void;
   onCreated: () => void;
 }) {
@@ -146,7 +154,7 @@ function CreateOrderModal({
     vehicleModel: '',
     licensePlate: '',
     mileage: 0,
-    serviceDescription: '',
+    serviceDescription: prefillService,
     mechanicId: '',
     priority: 'Normal',
     laborCost: 0,
@@ -165,8 +173,8 @@ function CreateOrderModal({
       await ordersService.create({ ...form, mechanicId: form.mechanicId || undefined });
       toast.success('Заказ создан');
       onCreated();
-    } catch {
-      setError('Не удалось создать заказ. Проверьте данные.');
+    } catch (err) {
+      setError(apiError(err, 'Не удалось создать заказ. Проверьте данные.'));
     }
   }
 
@@ -187,8 +195,24 @@ function CreateOrderModal({
             {mechanics.map((m) => <option key={m.id} value={m.id}>{m.fullName}</option>)}
           </select>
         </div>
-        <div className="field"><label>Стоимость работ</label><input type="number" value={form.laborCost} onChange={(e) => set('laborCost', Number(e.target.value))} /></div>
-        <div className="field"><label>Стоимость запчастей</label><input type="number" value={form.partsCost} onChange={(e) => set('partsCost', Number(e.target.value))} /></div>
+        <div className="field">
+          <label>Приоритет</label>
+          <select value={form.priority} onChange={(e) => set('priority', e.target.value)}>
+            <option value="Normal">Обычный</option>
+            <option value="High">Высокий ⚡</option>
+            <option value="Urgent">Срочный 🔥</option>
+          </select>
+        </div>
+        <div className="form-grid">
+          <div className="field"><label>Стоимость работ</label><input type="number" min={0} value={form.laborCost} onChange={(e) => set('laborCost', Number(e.target.value))} /></div>
+          <div className="field"><label>Стоимость запчастей</label><input type="number" min={0} value={form.partsCost} onChange={(e) => set('partsCost', Number(e.target.value))} /></div>
+        </div>
+        {form.laborCost + form.partsCost > 0 && (
+          <div className="flex-between" style={{ background: 'var(--orange-glow)', border: '1px solid var(--border-orange)', borderRadius: 8, padding: 12 }}>
+            <span>Итого:</span>
+            <span className="fw-bold text-orange" style={{ fontFamily: 'Bebas Neue', fontSize: 20 }}>{(form.laborCost + form.partsCost).toLocaleString('ru-RU')} TJS</span>
+          </div>
+        )}
         {error && <div className="error-text">{error}</div>}
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 12 }}>
           <button type="button" className="btn btn-secondary" onClick={onClose}>{t('cancel')}</button>

@@ -1,39 +1,45 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiError } from '../services/features.service';
 
-/** Загрузка данных с состоянием loading/error и ручным reload. */
+interface AsyncState<T> {
+  key: string;
+  data: T | null;
+  error: string | null;
+}
+
+/**
+ * Загрузка данных с loading/error и reload.
+ * loading вычисляется (ключ запроса ≠ ключ последнего ответа), поэтому эффект
+ * не вызывает setState синхронно, а устаревшие ответы отбрасываются.
+ */
 export function useAsync<T>(loader: () => Promise<T>, deps: unknown[] = []) {
-  const [data, setData] = useState<T | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [nonce, setNonce] = useState(0);
+  const [state, setState] = useState<AsyncState<T>>({ key: '', data: null, error: null });
+  const loaderRef = useRef(loader);
+  const key = `${JSON.stringify(deps)}#${nonce}`;
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const run = useCallback(loader, deps);
-
-  const reload = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      setData(await run());
-    } catch (e) {
-      setError(apiError(e, 'Не удалось загрузить данные'));
-    } finally {
-      setLoading(false);
-    }
-  }, [run]);
+  useEffect(() => {
+    loaderRef.current = loader;
+  });
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setError(null);
-    run()
-      .then((d) => { if (!cancelled) setData(d); })
-      .catch((e) => { if (!cancelled) setError(apiError(e, 'Не удалось загрузить данные')); })
-      .finally(() => { if (!cancelled) setLoading(false); });
+    loaderRef.current()
+      .then((data) => { if (!cancelled) setState({ key, data, error: null }); })
+      .catch((e) => {
+        if (!cancelled) setState((s) => ({ key, data: s.data, error: apiError(e, 'Не удалось загрузить данные') }));
+      });
     return () => { cancelled = true; };
-  }, [run]);
+  }, [key]);
 
-  return { data, loading, error, reload, setData };
+  const reload = useCallback(() => setNonce((n) => n + 1), []);
+
+  return {
+    data: state.data,
+    loading: state.key !== key,
+    error: state.key === key ? state.error : null,
+    reload,
+  };
 }
 
 export const money = (v: number) => `${Math.round(v).toLocaleString('ru-RU')} TJS`;

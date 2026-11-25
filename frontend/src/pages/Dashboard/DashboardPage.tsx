@@ -1,70 +1,62 @@
-import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Line, Doughnut } from 'react-chartjs-2';
-import {
-  Chart as ChartJS,
-  CategoryScale,
-  LinearScale,
-  PointElement,
-  LineElement,
-  ArcElement,
-  Tooltip,
-  Legend,
-} from 'chart.js';
+import { Doughnut, Line } from 'react-chartjs-2';
+import { axisOptions, CHART } from '../../lib/charts';
+import { money, useAsync } from '../../lib/useAsync';
 import { dashboardService } from '../../services/dashboard.service';
 import { StatCard } from '../../components/UI/StatCard';
-import type { DashboardStats } from '../../types';
-
-ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, ArcElement, Tooltip, Legend);
+import { ErrorBox, Loading, PageHeader } from '../../components/UI/States';
 
 export function DashboardPage() {
   const { t } = useTranslation();
-  const [stats, setStats] = useState<DashboardStats | null>(null);
-  const [revenue, setRevenue] = useState<{ date: string; total: number }[]>([]);
-  const [services, setServices] = useState<{ name: string; count: number }[]>([]);
+  const stats = useAsync(() => dashboardService.stats());
+  const revenue = useAsync(() => dashboardService.revenue(7));
+  const services = useAsync(() => dashboardService.servicesDistribution());
 
-  useEffect(() => {
-    dashboardService.stats().then(setStats).catch(() => {});
-    dashboardService.revenue(7).then(setRevenue).catch(() => {});
-    dashboardService.servicesDistribution().then(setServices).catch(() => {});
-  }, []);
+  const s = stats.data;
+  const change = s?.ordersTodayChangePercent ?? 0;
 
   return (
     <div>
-      <h2>{t('dashboard')}</h2>
-      {stats && (
+      <PageHeader title="ДАШБОРД" sub={new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' })} />
+      {stats.error ? <ErrorBox message={stats.error} onRetry={stats.reload} /> : !s ? <Loading /> : (
         <div className="stats-grid">
-          <StatCard label={t('ordersToday')} value={stats.ordersToday} />
-          <StatCard label={t('revenueToday')} value={stats.revenueToday.toLocaleString()} suffix=" TJS" />
-          <StatCard label={t('activeOrders')} value={stats.activeOrders} />
-          <StatCard label={t('totalCustomers')} value={stats.totalCustomers} />
-          <StatCard label={t('averageTicket')} value={stats.averageTicket.toLocaleString()} suffix=" TJS" />
+          <StatCard icon="🔩" label={t('ordersToday')} value={s.ordersToday}
+            change={change ? { text: `${change > 0 ? '↑' : '↓'} ${Math.abs(Math.round(change))}% ко вчера`, up: change > 0 } : undefined} />
+          <StatCard icon="💰" label={t('revenueToday')} value={money(s.revenueToday)} />
+          <StatCard icon="⚙️" label={t('activeOrders')} value={s.activeOrders} />
+          <StatCard icon="👥" label={t('totalCustomers')} value={s.totalCustomers} />
+          <StatCard icon="🧾" label={t('averageTicket')} value={money(s.averageTicket)} />
         </div>
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 16 }}>
+      <div className="chart-grid">
         <div className="card">
-          <h3>Выручка за 7 дней</h3>
-          <Line
-            data={{
-              labels: revenue.map((r) => r.date),
-              datasets: [{ label: 'TJS', data: revenue.map((r) => r.total), borderColor: '#4ea4f5', tension: 0.3 }],
-            }}
-          />
+          <div className="card-header"><div className="card-title">ВЫРУЧКА ЗА 7 ДНЕЙ</div></div>
+          {revenue.loading ? <Loading /> : (
+            <div className="chart-container">
+              <Line
+                data={{
+                  labels: (revenue.data ?? []).map((r) => new Date(r.date).toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' })),
+                  datasets: [{ label: 'TJS', data: (revenue.data ?? []).map((r) => r.revenue), borderColor: CHART.primary, backgroundColor: CHART.primaryFill, fill: true, tension: 0.35 }],
+                }}
+                options={{ plugins: { legend: { display: false } }, scales: axisOptions }}
+              />
+            </div>
+          )}
         </div>
         <div className="card">
-          <h3>Услуги</h3>
-          <Doughnut
-            data={{
-              labels: services.map((s) => s.name),
-              datasets: [
-                {
-                  data: services.map((s) => s.count),
-                  backgroundColor: ['#4ea4f5', '#a855f7', '#22c55e', '#eab308', '#ef4444', '#06b6d4'],
-                },
-              ],
-            }}
-          />
+          <div className="card-header"><div className="card-title">УСЛУГИ</div></div>
+          {services.loading ? <Loading /> : (
+            <div className="chart-container">
+              <Doughnut
+                data={{
+                  labels: (services.data ?? []).map((x) => x.service),
+                  datasets: [{ data: (services.data ?? []).map((x) => x.count), backgroundColor: CHART.series, borderWidth: 0 }],
+                }}
+                options={{ plugins: { legend: { position: 'bottom', labels: { boxWidth: 10 } } }, cutout: '65%' }}
+              />
+            </div>
+          )}
         </div>
       </div>
     </div>

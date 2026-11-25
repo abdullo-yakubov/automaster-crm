@@ -96,16 +96,17 @@ public class MarketingController : ControllerBase
     public ActionResult<CampaignTemplateDto> Template(string segment) => Ok(_service.GetTemplate(segment));
 }
 
+// Роли на классе и методе объединяются через И, поэтому класс — самый широкий набор,
+// а изменяющие действия ограничены на уровне методов.
 [ApiController]
 [Route("api/digital-twin")]
-[Authorize(Roles = "Admin,Manager")]
+[Authorize(Roles = "Admin,Manager,Mechanic")]
 public class DigitalTwinController : ControllerBase
 {
     private readonly IDigitalTwinService _service;
     public DigitalTwinController(IDigitalTwinService service) => _service = service;
 
     [HttpGet]
-    [Authorize(Roles = "Admin,Manager,Mechanic")]
     public async Task<ActionResult<DigitalTwinDto>> Get() => Ok(await _service.GetStateAsync());
 
     [HttpPost("boxes")]
@@ -113,6 +114,7 @@ public class DigitalTwinController : ControllerBase
     public async Task<ActionResult<ServiceBoxDto>> CreateBox(CreateServiceBoxRequest request) => Ok(await _service.CreateBoxAsync(request));
 
     [HttpPost("boxes/{id:guid}/assign")]
+    [Authorize(Roles = "Admin,Manager")]
     public async Task<IActionResult> Assign(Guid id, AssignBoxRequest request)
     {
         await _service.AssignAsync(id, request.OrderId);
@@ -120,6 +122,7 @@ public class DigitalTwinController : ControllerBase
     }
 
     [HttpPost("boxes/{id:guid}/release")]
+    [Authorize(Roles = "Admin,Manager")]
     public async Task<IActionResult> Release(Guid id)
     {
         await _service.ReleaseAsync(id);

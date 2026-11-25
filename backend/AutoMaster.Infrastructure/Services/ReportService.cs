@@ -24,7 +24,7 @@ public class ReportService : IReportService
 
     public async Task<byte[]> GenerateDailyPdfAsync(DateTime date)
     {
-        var from = date.Date;
+        var from = DateTime.SpecifyKind(date.Date, DateTimeKind.Utc);
         var to = from.AddDays(1);
         var orders = await _db.Orders.Include(o => o.Customer).Include(o => o.Vehicle)
             .Where(o => o.CreatedAt >= from && o.CreatedAt < to).ToListAsync();
@@ -33,7 +33,7 @@ public class ReportService : IReportService
 
     public async Task<byte[]> GenerateWeeklyPdfAsync(DateTime weekEnd)
     {
-        var to = weekEnd.Date.AddDays(1);
+        var to = DateTime.SpecifyKind(weekEnd.Date, DateTimeKind.Utc).AddDays(1);
         var from = to.AddDays(-7);
         var orders = await _db.Orders.Include(o => o.Customer).Include(o => o.Vehicle)
             .Where(o => o.CreatedAt >= from && o.CreatedAt < to).ToListAsync();

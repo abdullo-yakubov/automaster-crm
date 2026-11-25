@@ -11,7 +11,12 @@ const resources = {
       totalCustomers: 'Клиентов в базе', averageTicket: 'Средний чек', all: 'Все',
       save: 'Сохранить', cancel: 'Отмена', actions: 'Действия', status: 'Статус',
       schedule: 'Расписание', loyalty: 'Лояльность', warehouse: 'Склад', finance: 'Финансы',
-      reports: 'Отчёты', settings: 'Настройки', operations: 'Операционный контроль', branches: 'Филиалы'
+      reports: 'Отчёты', settings: 'Настройки', operations: 'Операц. контроль', branches: 'Филиалы',
+      analytics: 'Аналитика', ai: 'AI Механик', digital_twin: 'Digital Twin', voice: 'Голосовой ассистент',
+      marketing: 'Маркетинг', qr: 'QR Система', client_portal: 'Кабинет клиента', bi: 'BI Конструктор',
+      nav_core: 'Основное', nav_operations: 'Операции', nav_crm: 'CRM', nav_staff: 'Персонал',
+      nav_inventory: 'Склад', nav_finance: 'Финансы', nav_ai: 'AI и инструменты', nav_sales: 'Продажи',
+      nav_management: 'Управление'
     }
   },
   tj: {
@@ -23,7 +28,12 @@ const resources = {
       totalCustomers: 'Мизоҳон дар база', averageTicket: 'Чеки миёна', all: 'Ҳама',
       save: 'Нигоҳ доштан', cancel: 'Бекор кардан', actions: 'Амалҳо', status: 'Вазъият',
       schedule: 'Ҷадвал', loyalty: 'Содиқӣ', warehouse: 'Анбор', finance: 'Молия',
-      reports: 'Ҳисоботҳо', settings: 'Танзимот', operations: 'Назорати амалиётӣ', branches: 'Филиалҳо'
+      reports: 'Ҳисоботҳо', settings: 'Танзимот', operations: 'Назорати амалиётӣ', branches: 'Филиалҳо',
+      analytics: 'Таҳлил', ai: 'AI Механик', digital_twin: 'Digital Twin', voice: 'Ёрдамчии овозӣ',
+      marketing: 'Маркетинг', qr: 'Системаи QR', client_portal: 'Кабинети мизоҷ', bi: 'Конструктори BI',
+      nav_core: 'Асосӣ', nav_operations: 'Амалиётҳо', nav_crm: 'CRM', nav_staff: 'Кормандон',
+      nav_inventory: 'Анбор', nav_finance: 'Молия', nav_ai: 'AI ва асбобҳо', nav_sales: 'Фурӯш',
+      nav_management: 'Идоракунӣ'
     }
   }
 };

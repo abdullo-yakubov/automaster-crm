@@ -175,10 +175,10 @@ function PromoList({ state, onChange }: { state: ReturnType<typeof useAsync<Awai
 }
 
 function PromoModal({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
-  const defaultDate = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+  const [today] = useState(() => new Date().toISOString().slice(0, 10));
   const [code, setCode] = useState('');
   const [discount, setDiscount] = useState(15);
-  const [expires, setExpires] = useState(defaultDate);
+  const [expires, setExpires] = useState(() => new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10));
   const [maxUses, setMaxUses] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -220,7 +220,7 @@ function PromoModal({ onClose, onCreated }: { onClose: () => void; onCreated: ()
         </div>
         <div className="form-group">
           <label className="form-label">Действует до</label>
-          <input type="date" value={expires} min={new Date().toISOString().slice(0, 10)} onChange={(e) => setExpires(e.target.value)} />
+          <input type="date" value={expires} min={today} onChange={(e) => setExpires(e.target.value)} />
         </div>
       </div>
       <div className="form-group">

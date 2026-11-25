@@ -93,7 +93,7 @@ public class WarehouseService : IWarehouseService
         var lowStock = parts.Count(p => p.Quantity <= p.MinQuantity);
         var totalValue = parts.Sum(p => p.PurchasePrice * p.Quantity);
 
-        var monthStart = new DateTime(DateTime.UtcNow.Year, DateTime.UtcNow.Month, 1);
+        var monthStart = new DateTime(DateTime.UtcNow.Year, DateTime.UtcNow.Month, 1, 0, 0, 0, DateTimeKind.Utc);
         var monthlyTurnover = await _db.Orders
             .Where(o => o.Status == OrderStatus.Completed && o.CompletedAt >= monthStart)
             .SumAsync(o => o.PartsCost);
