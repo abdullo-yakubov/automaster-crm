@@ -38,9 +38,12 @@ public class AdminController : ControllerBase
     [HttpGet("api/admin/network-stats")]
     public async Task<IActionResult> NetworkStats() => Ok(await _adminService.GetNetworkStatsAsync());
 
+    /// <summary>Стирает бизнес-данные и засевает демо. Только в Development (или Seed:AllowReset=true).</summary>
     [HttpPost("api/admin/reset-demo")]
-    public async Task<IActionResult> ResetDemo()
+    public async Task<IActionResult> ResetDemo([FromServices] IWebHostEnvironment env, [FromServices] IConfiguration config)
     {
+        if (!env.IsDevelopment() && !config.GetValue<bool>("Seed:AllowReset"))
+            return Problem("Сброс к демо-данным отключён в рабочем окружении", statusCode: StatusCodes.Status403Forbidden);
         await _adminService.ResetDemoDataAsync();
         return NoContent();
     }

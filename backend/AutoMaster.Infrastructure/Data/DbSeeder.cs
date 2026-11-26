@@ -209,6 +209,25 @@ public static class DbSeeder
             new PromoCode { Code = "WELCOME10", DiscountPercent = 10, ExpiresAt = today.AddMonths(6), UsedCount = 34, MaxUses = 100 },
             new PromoCode { Code = "VIP15", DiscountPercent = 15, ExpiresAt = today.AddMonths(1), UsedCount = 5 });
 
+        // Склад (позиции из макета; часть — ниже минимума)
+        if (!await db.Parts.AnyAsync())
+        {
+            var partsSeed = new (string Name, string Sku, PartCategory Cat, int Qty, int Min, decimal Cost, decimal Price)[]
+            {
+                ("Масляный фильтр", "OIL-F-001", PartCategory.Filters, 48, 10, 12, 25),
+                ("Воздушный фильтр", "AIR-F-002", PartCategory.Filters, 32, 8, 20, 40),
+                ("Тормозные колодки передние", "BRK-P-001", PartCategory.Brakes, 6, 5, 85, 160),
+                ("Тормозной диск", "BRK-D-002", PartCategory.Brakes, 3, 4, 140, 240),
+                ("Масло моторное 5W-30 (4л)", "OIL-5W30", PartCategory.Oils, 24, 10, 95, 150),
+                ("Амортизатор передний", "SUS-A-001", PartCategory.Suspension, 4, 4, 210, 340),
+                ("Ремень ГРМ", "ENG-T-001", PartCategory.Engine, 7, 3, 120, 220),
+                ("Свеча зажигания", "ELC-S-001", PartCategory.Electrical, 60, 20, 15, 30),
+                ("Аккумулятор 60Ah", "ELC-B-060", PartCategory.Electrical, 2, 3, 450, 650),
+                ("Антифриз (5л)", "CON-A-005", PartCategory.Consumables, 15, 6, 55, 90),
+            };
+            db.Parts.AddRange(partsSeed.Select(p => new Part { Id = Guid.NewGuid(), Name = p.Name, Sku = p.Sku, Category = p.Cat, Quantity = p.Qty, MinQuantity = p.Min, PurchasePrice = p.Cost, SalePrice = p.Price }));
+        }
+
         // Оборудование с плановым ТО (как в макете: часть — просрочена)
         db.Equipment.AddRange(
             new Equipment { Name = "Подъёмник #1", IntervalDays = 30, LastServicedAt = today.AddDays(-10) },

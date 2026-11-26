@@ -12,14 +12,16 @@ export function VehiclesPage() {
   const [search, setSearch] = useState('');
   const [showCreate, setShowCreate] = useState(false);
 
-  async function load() {
-    const res = await vehiclesService.list({ search: search || undefined });
-    setVehicles(res.items);
-  }
+  const [version, setVersion] = useState(0);
+  const load = () => setVersion((v) => v + 1);
 
   useEffect(() => {
-    load();
-  }, [search]);
+    let cancelled = false;
+    vehiclesService.list({ search: search || undefined })
+      .then((res) => { if (!cancelled) setVehicles(res.items); })
+      .catch(() => toast.error('Не удалось загрузить автомобили'));
+    return () => { cancelled = true; };
+  }, [search, version]);
 
   async function handleDelete(id: string) {
     if (!confirm('Удалить автомобиль?')) return;

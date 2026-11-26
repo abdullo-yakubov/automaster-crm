@@ -4,6 +4,7 @@ import { useAuthStore } from '../../store/authStore';
 import { useUiStore } from '../../store/uiStore';
 import { authService } from '../../services/auth.service';
 import { ALL_NAV_ITEMS } from './navigation';
+import { NotificationBell } from './NotificationBell';
 
 export function Topbar() {
   const { t, i18n } = useTranslation();
@@ -43,6 +44,7 @@ export function Topbar() {
           <button className={`lang-btn${lang === 'ru' ? ' active' : ''}`} onClick={() => handleLang('ru')}>RU</button>
           <button className={`lang-btn${lang === 'tj' ? ' active' : ''}`} onClick={() => handleLang('tj')}>TJ</button>
         </div>
+        {user?.role !== 'Client' && <NotificationBell />}
         <span className="topbar-user">{user?.fullName}</span>
         <button className="topbar-btn" title={t('logout')} onClick={handleLogout}>⎋</button>
       </div>

@@ -21,7 +21,7 @@ public class OrdersController : ControllerBase
     }
 
     [HttpGet]
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = "Admin,Manager,Accountant")] // бухгалтеру — история заказов для отчётов
     public async Task<IActionResult> GetOrders([FromQuery] string? status, [FromQuery] string? search, [FromQuery] int page = 1, [FromQuery] int limit = 20)
     {
         var (items, total) = await _orderService.GetOrdersAsync(status, search, page, limit);

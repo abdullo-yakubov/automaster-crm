@@ -19,13 +19,16 @@ export function BranchesPage() {
   const [branches, setBranches] = useState<Branch[]>([]);
   const [showCreate, setShowCreate] = useState(false);
 
-  async function load() {
-    const [k, b] = await Promise.all([branchesService.networkKpi(), branchesService.list()]);
-    setKpi(k);
-    setBranches(b);
-  }
+  const [version, setVersion] = useState(0);
+  const load = () => setVersion((v) => v + 1);
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([branchesService.networkKpi(), branchesService.list()])
+      .then(([k, b]) => { if (!cancelled) { setKpi(k); setBranches(b); } })
+      .catch(() => toast.error('Не удалось загрузить филиалы'));
+    return () => { cancelled = true; };
+  }, [version]);
 
   async function handleDelete(id: string) {
     if (!confirm('Удалить филиал?')) return;

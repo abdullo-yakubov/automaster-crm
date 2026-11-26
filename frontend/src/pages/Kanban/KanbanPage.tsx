@@ -10,14 +10,16 @@ import type { Order } from '../../types';
 export function KanbanPage() {
   const [columns, setColumns] = useState<{ status: string; orders: Order[] }[]>([]);
 
-  async function load() {
-    const data = await ordersService.kanban();
-    setColumns(data);
-  }
+  const [version, setVersion] = useState(0);
+  const load = () => setVersion((v) => v + 1);
 
   useEffect(() => {
-    load();
-  }, []);
+    let cancelled = false;
+    ordersService.kanban()
+      .then((data) => { if (!cancelled) setColumns(data); })
+      .catch(() => toast.error('Не удалось загрузить доску'));
+    return () => { cancelled = true; };
+  }, [version]);
 
   async function handleDragEnd(result: DropResult) {
     const { source, destination, draggableId } = result;

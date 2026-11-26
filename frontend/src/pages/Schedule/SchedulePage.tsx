@@ -1,131 +1,161 @@
-import { useEffect, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useState, type FormEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { scheduleService } from '../../services/schedule.service';
+import { apiError } from '../../services/features.service';
+import { useAsync } from '../../lib/useAsync';
 import { Modal } from '../../components/UI/Modal';
-import type { Booking, Slot } from '../../types';
+import { Empty, ErrorBox, Loading, PageHeader } from '../../components/UI/States';
+import type { Booking } from '../../types';
 
-function today() {
-  return new Date().toISOString().slice(0, 10);
+/** Локальная дата YYYY-MM-DD (toISOString дал бы UTC и «вчера» ночью по Душанбе). */
+function localToday() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-export function SchedulePage() {
-  const { t } = useTranslation();
-  const [date, setDate] = useState(today());
-  const [bookings, setBookings] = useState<Booking[]>([]);
-  const [slots, setSlots] = useState<Slot[]>([]);
-  const [showCreate, setShowCreate] = useState(false);
+const STATUS: Record<string, [string, string]> = {
+  Pending: ['badge-yellow', 'Ожидает'],
+  Confirmed: ['badge-blue', 'Подтверждена'],
+  Converted: ['badge-green', '→ Заказ'],
+  Cancelled: ['badge-gray', 'Отменена'],
+};
 
-  async function load() {
-    const [b, s] = await Promise.all([scheduleService.bookings(date), scheduleService.slots(date)]);
-    setBookings(b);
-    setSlots(s);
+export function SchedulePage() {
+  const navigate = useNavigate();
+  const [date, setDate] = useState(localToday);
+  const [create, setCreate] = useState<string | null>(null);
+  const bookings = useAsync(() => scheduleService.bookings(date), [date]);
+  const slots = useAsync(() => scheduleService.slots(date), [date]);
+  const reloadAll = () => { bookings.reload(); slots.reload(); };
+
+  async function handleCancel(b: Booking) {
+    if (!confirm(`Отменить запись ${b.customerName} на ${b.time}?`)) return;
+    try { await scheduleService.remove(b.id); toast.success('Запись отменена'); reloadAll(); } catch (e) { toast.error(apiError(e)); }
   }
 
-  useEffect(() => {
-    load();
-  }, [date]);
-
-  async function handleDelete(id: string) {
-    if (!confirm('Отменить запись?')) return;
-    await scheduleService.remove(id);
-    toast.success('Запись отменена');
-    load();
+  function toOrder(b: Booking) {
+    const q = new URLSearchParams({ new: '1', booking: b.id, name: b.customerName, phone: b.phone, service: b.service });
+    navigate(`/orders?${q}`);
   }
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 16 }}>
-        <h2>{t('schedule')}</h2>
-        <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-      </div>
-
-      <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr', gap: 16 }}>
-        <div className="card">
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <h3 style={{ marginTop: 0 }}>Запись на {date}</h3>
-            <button className="btn" onClick={() => setShowCreate(true)}>+ Записать</button>
+      <PageHeader title="РАСПИСАНИЕ" sub="Онлайн-запись клиентов и слоты (08:00–18:00)"
+        actions={
+          <div className="flex-gap">
+            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} style={{ width: 170 }} />
+            <button className="btn btn-primary" onClick={() => setCreate('08:00')}>+ Записать</button>
           </div>
-          <table>
-            <thead><tr><th>Клиент</th><th>Телефон</th><th>Время</th><th>Услуга</th><th>Статус</th><th></th></tr></thead>
-            <tbody>
-              {bookings.map((b) => (
-                <tr key={b.id}>
-                  <td>{b.customerName}</td>
-                  <td>{b.phone}</td>
-                  <td>{b.time}</td>
-                  <td>{b.service}</td>
-                  <td>{b.status}</td>
-                  <td><button className="btn btn-secondary" onClick={() => handleDelete(b.id)}>✕</button></td>
-                </tr>
+        } />
+
+      <div className="chart-grid">
+        <div className="card">
+          <div className="card-header"><div className="card-title">ЗАПИСЬ НА {new Date(date).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }).toUpperCase()}</div></div>
+          {bookings.error ? <ErrorBox message={bookings.error} onRetry={bookings.reload} /> : bookings.loading ? <Loading /> :
+            !bookings.data?.length ? <Empty icon="📅" text="Записей на этот день нет" /> :
+              bookings.data.map((b) => {
+                const [cls, label] = STATUS[b.status] ?? ['badge-gray', b.status];
+                const open = b.status === 'Pending' || b.status === 'Confirmed';
+                return (
+                  <div className="vehicle-card" key={b.id}>
+                    <div className="avatar">{b.customerName[0]}</div>
+                    <div className="vehicle-info">
+                      <div className="vehicle-name">{b.customerName} <span className={`badge ${cls}`}>{label}</span></div>
+                      <div className="vehicle-meta">{b.phone} · {b.service}</div>
+                    </div>
+                    <div className="fw-bold text-orange" style={{ fontFamily: 'Bebas Neue', fontSize: 22 }}>{b.time}</div>
+                    {open && (
+                      <div className="flex-gap">
+                        <button className="btn btn-sm btn-success" onClick={() => toOrder(b)}>→ Заказ</button>
+                        <button className="btn btn-sm btn-secondary" onClick={() => handleCancel(b)} aria-label="Отменить">✕</button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+        </div>
+
+        <div className="card">
+          <div className="card-header"><div className="card-title">СЛОТЫ</div></div>
+          {slots.loading ? <Loading /> : (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
+              {(slots.data ?? []).map((s) => (
+                <button
+                  key={s.time}
+                  disabled={!s.isFree}
+                  onClick={() => setCreate(s.time)}
+                  title={s.isFree ? 'Записать на это время' : 'Занято'}
+                  style={{
+                    padding: 10, textAlign: 'center', borderRadius: 8, fontWeight: 700, border: '1px solid var(--border)',
+                    background: s.isFree ? 'rgba(61,220,132,0.12)' : 'rgba(255,69,58,0.12)',
+                    color: s.isFree ? 'var(--green)' : 'var(--red)', cursor: s.isFree ? 'pointer' : 'not-allowed', fontFamily: 'JetBrains Mono',
+                  }}
+                >
+                  {s.time}
+                </button>
               ))}
-              {bookings.length === 0 && <tr><td colSpan={6}>Записей нет</td></tr>}
-            </tbody>
-          </table>
-        </div>
-
-        <div className="card">
-          <h3 style={{ marginTop: 0 }}>Слоты</h3>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
-            {slots.map((s) => (
-              <div key={s.time} style={{
-                padding: 8, textAlign: 'center', borderRadius: 6,
-                background: s.isFree ? 'rgba(34,197,94,0.15)' : 'rgba(239,68,68,0.15)',
-                color: s.isFree ? '#22c55e' : '#ef4444', fontWeight: 600
-              }}>
-                {s.time}
-              </div>
-            ))}
-          </div>
+            </div>
+          )}
         </div>
       </div>
 
-      {showCreate && (
-        <CreateBookingModal date={date} onClose={() => setShowCreate(false)} onCreated={() => { setShowCreate(false); load(); }} />
+      {create && (
+        <CreateBookingModal
+          date={date}
+          time={create}
+          freeTimes={(slots.data ?? []).filter((s) => s.isFree).map((s) => s.time)}
+          onClose={() => setCreate(null)}
+          onCreated={() => { setCreate(null); reloadAll(); }}
+        />
       )}
     </div>
   );
 }
 
-function CreateBookingModal({ date, onClose, onCreated }: { date: string; onClose: () => void; onCreated: () => void }) {
-  const { t } = useTranslation();
+function CreateBookingModal({ date, time: initialTime, freeTimes, onClose, onCreated }: { date: string; time: string; freeTimes: string[]; onClose: () => void; onCreated: () => void }) {
   const [customerName, setCustomerName] = useState('');
   const [phone, setPhone] = useState('+992');
-  const [time, setTime] = useState('08:00');
+  const [time, setTime] = useState(freeTimes.includes(initialTime) ? initialTime : freeTimes[0] ?? '');
   const [service, setService] = useState('');
   const [error, setError] = useState('');
 
-  const times = Array.from({ length: 11 }, (_, i) => `${(8 + i).toString().padStart(2, '0')}:00`);
-
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError('');
     try {
       await scheduleService.create({ customerName, phone, date, time, service });
       toast.success('Запись создана');
       onCreated();
-    } catch {
-      setError('Не удалось создать запись');
+    } catch (err) {
+      setError(apiError(err, 'Не удалось создать запись'));
     }
   }
 
   return (
-    <Modal title="Онлайн запись" onClose={onClose}>
-      <form onSubmit={handleSubmit}>
-        <div className="field"><label>Клиент</label><input required value={customerName} onChange={(e) => setCustomerName(e.target.value)} /></div>
-        <div className="field"><label>Телефон</label><input required value={phone} onChange={(e) => setPhone(e.target.value)} /></div>
-        <div className="field"><label>Время</label>
-          <select value={time} onChange={(e) => setTime(e.target.value)}>
-            {times.map((tm) => <option key={tm} value={tm}>{tm}</option>)}
-          </select>
-        </div>
-        <div className="field"><label>Услуга</label><input required value={service} onChange={(e) => setService(e.target.value)} /></div>
-        {error && <div className="error-text">{error}</div>}
-        <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 12 }}>
-          <button type="button" className="btn btn-secondary" onClick={onClose}>{t('cancel')}</button>
-          <button type="submit" className="btn">{t('save')}</button>
-        </div>
-      </form>
+    <Modal title="ОНЛАЙН ЗАПИСЬ" onClose={onClose}>
+      {freeTimes.length === 0 ? <Empty icon="⛔" text="Свободных слотов на эту дату нет" /> : (
+        <form onSubmit={handleSubmit}>
+          <div className="form-grid">
+            <div className="field"><label>Клиент *</label><input required value={customerName} onChange={(e) => setCustomerName(e.target.value)} /></div>
+            <div className="field"><label>Телефон *</label><input required value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+992XXXXXXXXX" /></div>
+          </div>
+          <div className="form-grid">
+            <div className="field"><label>Дата</label><input value={new Date(date).toLocaleDateString('ru-RU')} disabled /></div>
+            <div className="field"><label>Время</label>
+              <select value={time} onChange={(e) => setTime(e.target.value)}>
+                {freeTimes.map((tm) => <option key={tm}>{tm}</option>)}
+              </select>
+            </div>
+          </div>
+          <div className="field"><label>Услуга *</label><input required value={service} onChange={(e) => setService(e.target.value)} placeholder="Замена масла" /></div>
+          {error && <div className="error-text">{error}</div>}
+          <div className="flex-gap" style={{ justifyContent: 'flex-end', marginTop: 12 }}>
+            <button type="button" className="btn btn-secondary" onClick={onClose}>Отмена</button>
+            <button type="submit" className="btn btn-primary">✅ Записать</button>
+          </div>
+        </form>
+      )}
     </Modal>
   );
 }
