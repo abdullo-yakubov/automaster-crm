@@ -9,6 +9,7 @@ public interface IOperationsService
     Task<ChecklistItemDto> AddChecklistItemAsync(AddChecklistItemRequest request);
     Task<List<SensorReadingDto>> GetSensorsAsync();
     Task<List<SlaViolationDto>> GetSlaViolationsAsync();
+    Task<List<ChecklistItemDto>> ResetChecklistAsync(string type);
 }
 
 public interface IAuditService

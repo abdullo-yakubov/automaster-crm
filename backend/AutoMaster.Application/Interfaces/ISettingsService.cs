@@ -7,5 +7,5 @@ public interface ISettingsService
     Task<SettingsDto> GetSettingsAsync();
     Task<SettingsDto> UpdateSettingsAsync(UpdateSettingsRequest request);
     Task<DataExportDto> ExportDataAsync();
-    Task ImportDataAsync(DataExportDto data);
+    Task<ImportResultDto> ImportDataAsync(System.Text.Json.JsonElement data);
 }

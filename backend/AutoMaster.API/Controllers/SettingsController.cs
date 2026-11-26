@@ -25,10 +25,9 @@ public class SettingsController : ControllerBase
     [HttpGet("api/data/export")]
     public async Task<IActionResult> Export() => Ok(await _settingsService.ExportDataAsync());
 
+    /// <summary>Импорт с объединением (формат экспорта AutoMaster или бэкап HTML-макета). Не более 10 МБ.</summary>
     [HttpPost("api/data/import")]
-    public async Task<IActionResult> Import(DataExportDto data)
-    {
-        await _settingsService.ImportDataAsync(data);
-        return NoContent();
-    }
+    [RequestSizeLimit(10 * 1024 * 1024)]
+    public async Task<ActionResult<ImportResultDto>> Import([FromBody] System.Text.Json.JsonElement data) =>
+        Ok(await _settingsService.ImportDataAsync(data));
 }

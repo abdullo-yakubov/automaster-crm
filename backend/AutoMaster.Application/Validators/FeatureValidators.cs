@@ -89,3 +89,24 @@ public class SaveWidgetsRequestValidator : AbstractValidator<SaveWidgetsRequest>
             .WithMessage("Неизвестный виджет: {PropertyValue}");
     }
 }
+
+public class CreateEquipmentRequestValidator : AbstractValidator<CreateEquipmentRequest>
+{
+    public CreateEquipmentRequestValidator()
+    {
+        RuleFor(x => x.Name).NotEmpty().MaximumLength(100);
+        RuleFor(x => x.IntervalDays).InclusiveBetween(1, 730);
+        RuleFor(x => x.Notes).MaximumLength(500);
+        RuleFor(x => x.LastServicedAt).Must(d => d is null || d <= DateOnly.FromDateTime(DateTime.UtcNow.AddDays(1)))
+            .WithMessage("Дата последнего ТО не может быть в будущем");
+    }
+}
+
+public class UpdateBookingStatusRequestValidator : AbstractValidator<UpdateBookingStatusRequest>
+{
+    public UpdateBookingStatusRequestValidator()
+    {
+        RuleFor(x => x.Status).NotEmpty().Must(s => s is "Pending" or "Confirmed" or "Cancelled")
+            .WithMessage("Статус: Pending, Confirmed или Cancelled");
+    }
+}

@@ -12,10 +12,12 @@ namespace AutoMaster.API.Controllers;
 public class OrdersController : ControllerBase
 {
     private readonly IOrderService _orderService;
+    private readonly IReportService _reportService;
 
-    public OrdersController(IOrderService orderService)
+    public OrdersController(IOrderService orderService, IReportService reportService)
     {
         _orderService = orderService;
+        _reportService = reportService;
     }
 
     [HttpGet]
@@ -41,6 +43,15 @@ public class OrdersController : ControllerBase
     [HttpGet("{id:guid}")]
     [Authorize(Roles = "Admin,Manager,Mechanic")]
     public async Task<IActionResult> GetById(Guid id) => Ok(await _orderService.GetOrderByIdAsync(id));
+
+    /// <summary>Заказ-наряд PDF (макет: generateOrderPDF).</summary>
+    [HttpGet("{id:guid}/pdf")]
+    [Authorize(Roles = "Admin,Manager,Accountant")]
+    public async Task<IActionResult> Pdf(Guid id)
+    {
+        var bytes = await _reportService.GenerateOrderPdfAsync(id);
+        return File(bytes, "application/pdf", $"order-{id:N}.pdf");
+    }
 
     [HttpPost]
     [Authorize(Roles = "Admin,Manager")]

@@ -207,3 +207,42 @@ public class BiController : ControllerBase
     [HttpGet("summary")]
     public async Task<ActionResult<BiSummaryDto>> Summary() => Ok(await _service.GetSummaryAsync());
 }
+
+[ApiController]
+[Route("api/equipment")]
+[Authorize(Roles = "Admin,Manager")]
+public class EquipmentController : ControllerBase
+{
+    private readonly IEquipmentService _service;
+    public EquipmentController(IEquipmentService service) => _service = service;
+
+    [HttpGet]
+    public async Task<ActionResult<List<EquipmentDto>>> GetAll() => Ok(await _service.GetAllAsync());
+
+    [HttpPost]
+    public async Task<ActionResult<EquipmentDto>> Create(CreateEquipmentRequest request) => Ok(await _service.CreateAsync(request));
+
+    [HttpPost("{id:guid}/service")]
+    public async Task<ActionResult<EquipmentDto>> MarkServiced(Guid id) => Ok(await _service.MarkServicedAsync(id));
+
+    [HttpDelete("{id:guid}")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> Delete(Guid id)
+    {
+        await _service.DeleteAsync(id);
+        return NoContent();
+    }
+}
+
+[ApiController]
+[Route("api/notifications")]
+[Authorize(Roles = "Admin,Manager,Mechanic,Accountant")]
+public class NotificationsController : ControllerBase
+{
+    private readonly INotificationService _service;
+    public NotificationsController(INotificationService service) => _service = service;
+
+    [HttpGet]
+    public async Task<ActionResult<List<NotificationDto>>> Get() =>
+        Ok(await _service.GetForRoleAsync(User.FindFirstValue(ClaimTypes.Role) ?? ""));
+}

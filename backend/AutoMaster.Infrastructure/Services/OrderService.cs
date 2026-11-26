@@ -137,13 +137,30 @@ public class OrderService : IOrderService
             ?? throw new KeyNotFoundException("Заказ не найден");
 
         var newStatus = Enum.Parse<OrderStatus>(request.Status, true);
+        if (newStatus == order.Status)
+            throw new InvalidOperationException("Заказ уже в этом статусе");
+
         order.Status = newStatus;
         order.UpdatedAt = DateTime.UtcNow;
 
-        if (newStatus == OrderStatus.Completed)
+        // Баллы, сумма оплат и доход учитываются только при ПЕРВОМ завершении:
+        // повторное перемещение в «Завершён» (Kanban туда-обратно) не начисляет их снова.
+        if (newStatus == OrderStatus.Completed && order.CompletedAt is null)
         {
             order.CompletedAt = DateTime.UtcNow;
             ApplyLoyaltyAndSpend(order.Customer!, order.TotalCost);
+            if (order.TotalCost > 0)
+            {
+                _db.Transactions.Add(new Transaction
+                {
+                    Id = Guid.NewGuid(),
+                    Type = TransactionType.Income,
+                    Amount = order.TotalCost,
+                    Category = "Ремонт",
+                    Description = $"Оплата заказа {order.OrderNumber}",
+                    Date = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(5))
+                });
+            }
         }
 
         _db.OrderTimelineEntries.Add(new OrderTimelineEntry
@@ -179,18 +196,33 @@ public class OrderService : IOrderService
         sb.AppendLine("OrderNumber,Customer,Phone,Vehicle,LicensePlate,Mechanic,Status,Total,CreatedAt");
         foreach (var o in orders)
         {
-            sb.AppendLine($"{o.OrderNumber},{o.Customer!.FullName},{o.Customer.Phone},\"{o.Vehicle!.Make} {o.Vehicle.Model}\",{o.Vehicle.LicensePlate},{o.Mechanic?.FullName},{o.Status},{o.TotalCost},{o.CreatedAt:yyyy-MM-dd}");
+            sb.AppendLine(string.Join(',',
+                Csv(o.OrderNumber), Csv(o.Customer!.FullName), Csv(o.Customer.Phone), Csv($"{o.Vehicle!.Make} {o.Vehicle.Model}"),
+                Csv(o.Vehicle.LicensePlate), Csv(o.Mechanic?.FullName), Csv(o.Status.ToString()),
+                o.TotalCost.ToString(System.Globalization.CultureInfo.InvariantCulture), o.CreatedAt.ToString("yyyy-MM-dd")));
         }
-        return Encoding.UTF8.GetBytes(sb.ToString());
+        // BOM — чтобы Excel корректно открыл кириллицу
+        return Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(sb.ToString())).ToArray();
     }
 
     private static void ApplyLoyaltyAndSpend(Customer customer, decimal orderTotal)
     {
         customer.TotalSpent += orderTotal;
         customer.LoyaltyPoints += (int)(orderTotal / 100);
-        customer.Status = customer.TotalSpent >= 20000 ? CustomerStatus.Corporate
-            : customer.TotalSpent >= 5000 ? CustomerStatus.Vip
-            : customer.Status;
+        // Corporate — тип клиента (юрлицо), а не уровень: его не присваиваем автоматически.
+        if (customer.Status == CustomerStatus.Regular && customer.TotalSpent >= VipThreshold)
+            customer.Status = CustomerStatus.Vip;
+    }
+
+    /// <summary>Порог суммы оплат для автоматического VIP-статуса, TJS.</summary>
+    public const decimal VipThreshold = 5000m;
+
+    /// <summary>Экранирование CSV + защита от формул (CSV injection) при открытии в Excel.</summary>
+    private static string Csv(string? value)
+    {
+        var v = value ?? string.Empty;
+        if (v.Length > 0 && "=+-@\t\r".Contains(v[0])) v = "'" + v;
+        return v.IndexOfAny(new[] { ',', '"', '\n', '\r', ';' }) >= 0 ? $"\"{v.Replace("\"", "\"\"")}\"" : v;
     }
 
     private IQueryable<Order> BaseQuery() =>

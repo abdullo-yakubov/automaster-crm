@@ -59,6 +59,15 @@ public class OperationsService : IOperationsService
         return ToDto(item);
     }
 
+    public async Task<List<ChecklistItemDto>> ResetChecklistAsync(string type)
+    {
+        var items = await _db.ChecklistItems.Where(x => x.Type == type).OrderBy(x => x.SortOrder).ToListAsync();
+        if (items.Count == 0) throw new KeyNotFoundException("Чек-лист не найден");
+        foreach (var item in items) item.IsDone = false;
+        await _db.SaveChangesAsync();
+        return items.Select(ToDto).ToList();
+    }
+
     public Task<List<SensorReadingDto>> GetSensorsAsync()
     {
         var now = DateTime.UtcNow;

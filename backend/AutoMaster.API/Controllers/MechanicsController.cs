@@ -18,7 +18,7 @@ public class MechanicsController : ControllerBase
     }
 
     [HttpGet]
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = "Admin,Manager,Accountant")]
     public async Task<IActionResult> GetMechanics() => Ok(await _mechanicService.GetMechanicsAsync());
 
     [HttpGet("top")]
@@ -26,8 +26,17 @@ public class MechanicsController : ControllerBase
     public async Task<IActionResult> GetTop([FromQuery] int limit = 10) => Ok(await _mechanicService.GetTopMechanicsAsync(limit));
 
     [HttpGet("{id:guid}/kpi")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = "Admin,Accountant")]
     public async Task<IActionResult> GetKpi(Guid id) => Ok(await _mechanicService.GetMechanicKpiAsync(id));
+
+    /// <summary>Расчёт зарплаты за месяц: оклад + 3% от выручки завершённых заказов.</summary>
+    [HttpGet("{id:guid}/payroll")]
+    [Authorize(Roles = "Admin,Accountant")]
+    public async Task<IActionResult> GetPayroll(Guid id, [FromQuery] int? year, [FromQuery] int? month)
+    {
+        var now = DateTime.UtcNow.AddHours(5);
+        return Ok(await _mechanicService.GetPayrollAsync(id, year ?? now.Year, month ?? now.Month));
+    }
 
     [HttpPost]
     [Authorize(Roles = "Admin")]

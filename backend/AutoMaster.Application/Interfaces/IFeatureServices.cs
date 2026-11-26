@@ -71,3 +71,18 @@ public interface IBiService
     Task<List<string>> SaveWidgetsAsync(Guid userId, List<string> widgets);
     Task<BiSummaryDto> GetSummaryAsync();
 }
+
+public interface IEquipmentService
+{
+    Task<List<EquipmentDto>> GetAllAsync();
+    Task<EquipmentDto> CreateAsync(CreateEquipmentRequest request);
+    /// <summary>Отметить ТО выполненным сегодня.</summary>
+    Task<EquipmentDto> MarkServicedAsync(Guid id);
+    Task DeleteAsync(Guid id);
+}
+
+public interface INotificationService
+{
+    /// <summary>Уведомления для колокольчика в топбаре, с учётом роли пользователя.</summary>
+    Task<List<NotificationDto>> GetForRoleAsync(string role);
+}

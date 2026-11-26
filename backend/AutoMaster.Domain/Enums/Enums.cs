@@ -82,6 +82,7 @@ public enum BookingStatus
 {
     Pending,
     Confirmed,
+    Converted,
     Cancelled
 }
 

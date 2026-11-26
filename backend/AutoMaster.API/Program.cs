@@ -35,7 +35,8 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 if (string.IsNullOrWhiteSpace(connectionString) || connectionString.Contains("CHANGE_ME"))
     throw new InvalidOperationException("Строка подключения не задана. Используйте appsettings.Development.json или ConnectionStrings__DefaultConnection.");
 
-builder.Services.AddControllers();
+builder.Services.AddControllers(o => o.Filters.Add<AutoMaster.API.Filters.AuditActionFilter>());
+builder.Services.AddHealthChecks().AddCheck<AutoMaster.API.DatabaseHealthCheck>("database");
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
@@ -84,6 +85,8 @@ builder.Services.AddScoped<IVoiceService, VoiceService>();
 builder.Services.AddScoped<IClientPortalService, ClientPortalService>();
 builder.Services.AddScoped<IQrService, QrService>();
 builder.Services.AddScoped<IBiService, BiService>();
+builder.Services.AddScoped<IEquipmentService, EquipmentService>();
+builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddSingleton<JwtTokenGenerator>();
 
 builder.Services.AddFluentValidationAutoValidation();
@@ -116,13 +119,14 @@ builder.Services.AddAuthorization(options =>
     options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
 });
 
+var authPermitLimit = builder.Configuration.GetValue("RateLimiting:AuthPermitLimit", 10);
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
 
     options.AddPolicy("auth", context =>
         RateLimitPartition.GetFixedWindowLimiter(context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-            _ => new FixedWindowRateLimiterOptions { Window = TimeSpan.FromMinutes(1), PermitLimit = 10, QueueLimit = 0 }));
+            _ => new FixedWindowRateLimiterOptions { Window = TimeSpan.FromMinutes(1), PermitLimit = authPermitLimit, QueueLimit = 0 }));
 
     options.AddPolicy("public", context =>
         RateLimitPartition.GetFixedWindowLimiter(context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
@@ -183,5 +187,10 @@ app.UseRateLimiter();
 app.UseAuthorization();
 
 app.MapControllers();
+// Проверка живости для Docker/оркестратора: без деталей наружу.
+app.MapHealthChecks("/health").AllowAnonymous().DisableRateLimiting();
 
 app.Run();
+
+/// <summary>Нужен для WebApplicationFactory в интеграционных тестах.</summary>
+public partial class Program;

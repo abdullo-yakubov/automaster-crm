@@ -69,8 +69,28 @@ public class MechanicService : IMechanicService
     public async Task DeleteMechanicAsync(Guid id)
     {
         var mechanic = await _db.Mechanics.FindAsync(id) ?? throw new KeyNotFoundException("Мастер не найден");
-        _db.Mechanics.Remove(mechanic);
+        // У мастера с историей заказов удаление ломает отчётность (FK) — деактивируем.
+        if (await _db.Orders.AnyAsync(o => o.MechanicId == id))
+            mechanic.IsActive = false;
+        else
+            _db.Mechanics.Remove(mechanic);
         await _db.SaveChangesAsync();
+    }
+
+    public async Task<MechanicPayrollDto> GetPayrollAsync(Guid id, int year, int month)
+    {
+        if (month is < 1 or > 12 || year is < 2000 or > 2100) throw new ArgumentException("Некорректный период");
+        var m = await _db.Mechanics.FindAsync(id) ?? throw new KeyNotFoundException("Мастер не найден");
+
+        // Границы месяца по времени Душанбе
+        var fromUtc = TimeZoneHelper.ToUtc(new DateTime(year, month, 1));
+        var toUtc = TimeZoneHelper.ToUtc(new DateTime(year, month, 1).AddMonths(1));
+        var revenue = await _db.Orders
+            .Where(o => o.MechanicId == id && o.Status == OrderStatus.Completed && o.CompletedAt >= fromUtc && o.CompletedAt < toUtc)
+            .SumAsync(o => (decimal?)o.TotalCost) ?? 0;
+
+        var bonus = Math.Round(revenue * AnalyticsService.BonusRate, 2);
+        return new MechanicPayrollDto(m.Id, m.FullName, m.Salary, revenue, AnalyticsService.BonusRate, bonus, m.Salary + bonus, $"{month:D2}.{year}");
     }
 
     public async Task<List<TopMechanicDto>> GetTopMechanicsAsync(int limit)

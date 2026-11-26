@@ -22,6 +22,12 @@ public class DashboardController : ControllerBase
     [HttpGet("revenue")]
     public async Task<IActionResult> GetRevenue([FromQuery] int days = 7) => Ok(await _dashboardService.GetRevenueAsync(days));
 
+    [HttpGet("insights")]
+    public async Task<IActionResult> GetInsights() => Ok(await _dashboardService.GetInsightsAsync());
+
+    [HttpGet("recent-orders")]
+    public async Task<IActionResult> GetRecentOrders([FromQuery] int take = 6) => Ok(await _dashboardService.GetRecentOrdersAsync(take));
+
     [HttpGet("services-distribution")]
     public async Task<IActionResult> GetServicesDistribution() => Ok(await _dashboardService.GetServicesDistributionAsync());
 }

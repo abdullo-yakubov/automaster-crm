@@ -32,6 +32,7 @@ public static class DbSeeder
     public static async Task ResetAsync(AppDbContext db)
     {
         db.ServiceBoxes.RemoveRange(db.ServiceBoxes);
+        db.Equipment.RemoveRange(db.Equipment);
         db.MarketingCampaigns.RemoveRange(db.MarketingCampaigns);
         db.PromoCodes.RemoveRange(db.PromoCodes);
         db.Orders.RemoveRange(db.Orders);
@@ -207,6 +208,27 @@ public static class DbSeeder
             new PromoCode { Code = "NAVRUZ25", DiscountPercent = 25, ExpiresAt = today.AddMonths(3), UsedCount = 12 },
             new PromoCode { Code = "WELCOME10", DiscountPercent = 10, ExpiresAt = today.AddMonths(6), UsedCount = 34, MaxUses = 100 },
             new PromoCode { Code = "VIP15", DiscountPercent = 15, ExpiresAt = today.AddMonths(1), UsedCount = 5 });
+
+        // Оборудование с плановым ТО (как в макете: часть — просрочена)
+        db.Equipment.AddRange(
+            new Equipment { Name = "Подъёмник #1", IntervalDays = 30, LastServicedAt = today.AddDays(-10) },
+            new Equipment { Name = "Подъёмник #2", IntervalDays = 30, LastServicedAt = today.AddDays(-41) },
+            new Equipment { Name = "Компрессор", IntervalDays = 30, LastServicedAt = today.AddDays(-5) },
+            new Equipment { Name = "Диагностический стенд", IntervalDays = 30, LastServicedAt = today.AddDays(-33) },
+            new Equipment { Name = "Покрасочная камера", IntervalDays = 60, LastServicedAt = today.AddDays(-20) });
+
+        // Финансы: расходы за полгода, чтобы P&L и маржа были осмысленными
+        var expenseCats = new[] { ("Аренда", 4000m), ("Зарплата", 34000m), ("Запчасти", 6000m), ("Маркетинг", 1500m) };
+        for (var m = 0; m < 6; m++)
+        {
+            var date = today.AddMonths(-m);
+            date = new DateOnly(date.Year, date.Month, 1);
+            foreach (var (cat, amount) in expenseCats)
+                db.Transactions.Add(new Transaction { Id = Guid.NewGuid(), Type = TransactionType.Expense, Amount = amount, Category = cat, Description = $"{cat} за {date:MM.yyyy}", Date = date });
+        }
+        // Доход по завершённым заказам истории
+        foreach (var o in orders.Where(o => o.Status == OrderStatus.Completed && o.CompletedAt != null))
+            db.Transactions.Add(new Transaction { Id = Guid.NewGuid(), Type = TransactionType.Income, Amount = o.TotalCost, Category = "Ремонт", Description = $"Оплата заказа {o.OrderNumber}", Date = DateOnly.FromDateTime(o.CompletedAt!.Value.AddHours(5)) });
 
         await db.SaveChangesAsync();
     }

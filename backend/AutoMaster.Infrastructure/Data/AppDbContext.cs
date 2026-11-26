@@ -28,6 +28,7 @@ public class AppDbContext : DbContext
     public DbSet<MarketingCampaign> MarketingCampaigns => Set<MarketingCampaign>();
     public DbSet<VoiceCommandLog> VoiceCommandLogs => Set<VoiceCommandLog>();
     public DbSet<UserDashboard> UserDashboards => Set<UserDashboard>();
+    public DbSet<Equipment> Equipment => Set<Equipment>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -155,6 +156,13 @@ public class AppDbContext : DbContext
             e.Property(x => x.Intent).HasMaxLength(50);
             e.Property(x => x.Result).HasMaxLength(500);
             e.HasIndex(x => new { x.UserId, x.CreatedAt });
+        });
+
+        modelBuilder.Entity<Equipment>(e =>
+        {
+            e.Property(x => x.Name).HasMaxLength(100);
+            e.Property(x => x.Notes).HasMaxLength(500);
+            e.Ignore(x => x.NextServiceAt);
         });
 
         modelBuilder.Entity<UserDashboard>(e =>

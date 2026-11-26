@@ -28,6 +28,15 @@ public class BookingsController : ControllerBase
     public async Task<IActionResult> GetSlots([FromQuery] DateOnly date) =>
         Ok(await _scheduleService.GetSlotsAsync(date));
 
+    [HttpPatch("api/bookings/{id:guid}/status")]
+    public async Task<IActionResult> UpdateStatus(Guid id, UpdateBookingStatusRequest request) =>
+        Ok(await _scheduleService.UpdateStatusAsync(id, request.Status));
+
+    /// <summary>Запись → заказ (макет: convertBookingToOrder). Атомарно создаёт заказ и помечает запись.</summary>
+    [HttpPost("api/bookings/{id:guid}/convert")]
+    public async Task<IActionResult> Convert(Guid id, CreateOrderRequest request) =>
+        Ok(await _scheduleService.ConvertToOrderAsync(id, request, User.GetUserId()));
+
     [HttpDelete("api/bookings/{id:guid}")]
     public async Task<IActionResult> Delete(Guid id)
     {

@@ -10,4 +10,6 @@ public interface IMechanicService
     Task<MechanicDto> UpdateMechanicAsync(Guid id, UpdateMechanicRequest request);
     Task DeleteMechanicAsync(Guid id);
     Task<List<TopMechanicDto>> GetTopMechanicsAsync(int limit);
+    /// <summary>Расчёт зарплаты за месяц: оклад + бонус от выручки завершённых заказов.</summary>
+    Task<MechanicPayrollDto> GetPayrollAsync(Guid id, int year, int month);
 }

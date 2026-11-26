@@ -22,6 +22,9 @@ public class OperationsController : ControllerBase
     [HttpPatch("api/checklists/{type}/{itemId:guid}")]
     public async Task<IActionResult> ToggleItem(string type, Guid itemId) => Ok(await _operationsService.ToggleChecklistItemAsync(type, itemId));
 
+    [HttpPost("api/checklists/{type}/reset")]
+    public async Task<IActionResult> ResetChecklist(string type) => Ok(await _operationsService.ResetChecklistAsync(type));
+
     [HttpPost("api/checklists/items")]
     public async Task<IActionResult> AddItem(AddChecklistItemRequest request) => Ok(await _operationsService.AddChecklistItemAsync(request));
 
