@@ -2,7 +2,17 @@
 
 CRM для автосервиса (Душанбе): заказы, Kanban, клиенты, склад, финансы, аналитика, AI-диагностика, Digital Twin боксов, маркетинг, QR, кабинет клиента, BI-конструктор.
 
-Дизайн перенесён из макета `AutoMaster_CRM_v3_GOLD.html`; техническое задание — `ТЗ_AutoMaster_CRM.md`.
+Дизайн перенесён из макета `AutoMaster_CRM_v3_GOLD.html`.
+
+## Документы
+
+| Файл | Что внутри |
+| --- | --- |
+| [docs/TZ_backend.md](docs/TZ_backend.md) | ТЗ на backend, выведенное из макета v3 (ID `BE-*`) |
+| [docs/TZ_frontend.md](docs/TZ_frontend.md) | ТЗ на frontend (ID `FE-*`) |
+| [docs/TZ_compliance.md](docs/TZ_compliance.md) | Матрица соответствия кода ТЗ: что выполнено, чем подтверждено |
+| [docs/IMPROVEMENTS.md](docs/IMPROVEMENTS.md) | Реализованные улучшения и план дальнейших |
+| [CLAUDE.md](CLAUDE.md) | Краткая карта проекта, команды и известные ловушки |
 
 ## Архитектура
 
@@ -11,9 +21,28 @@ backend/                      ASP.NET Core (.NET 10), Clean Architecture
   AutoMaster.Domain           сущности и enum'ы
   AutoMaster.Application      DTO, интерфейсы сервисов, FluentValidation
   AutoMaster.Infrastructure   EF Core + PostgreSQL, реализации сервисов, миграции, сидер
-  AutoMaster.API              контроллеры, JWT, middleware, rate limiting
+  AutoMaster.API              контроллеры, JWT, middleware, аудит, rate limiting
+  AutoMaster.Tests            интеграционные тесты требований ТЗ (xUnit)
   AutoMaster.Admin            Blazor WebAssembly — админ-панель
 frontend/                     React 19 + TypeScript + Vite, Zustand, Chart.js, i18n (RU/TJ)
+docker-compose.yml            PostgreSQL + API + nginx
+```
+
+## Запуск в Docker (production-подобно)
+
+```bash
+cp .env.example .env     # заполнить POSTGRES_PASSWORD и JWT_KEY (openssl rand -base64 48)
+docker compose up -d --build
+# http://localhost:8080   (SEED_DEMO_DATA=true в .env — демо-данные в пустой БД)
+```
+
+nginx раздаёт SPA и проксирует `/api` на тот же origin. TLS завершайте на внешнем прокси или добавьте сертификат в `frontend/nginx.conf`.
+
+## Тесты
+
+```bash
+cd backend && dotnet test   # 45 тестов; БД automaster_autotests создаётся заново (строка — из appsettings.Development.json или AUTOMASTER_TEST_DB)
+cd frontend && npx eslint src && npx tsc -b && npx vite build
 ```
 
 ## Запуск (разработка)
@@ -93,3 +122,4 @@ frontend/                     React 19 + TypeScript + Vite, Zustand, Chart.js, i
 - Отправка рассылок: кампании сохраняются со статусом «В очереди» — нужен шлюз Telegram Bot API / SMS.
 - Голосовой ввод использует Web Speech API браузера (Chrome/Edge); в остальных браузерах — ввод команды текстом.
 - AI-механик — экспертная система на правилах (локально, без внешних LLM).
+- IoT-датчики — симуляция (реальное оборудование не подключено), помечено в интерфейсе.

@@ -155,6 +155,16 @@ builder.Services.AddCors(options =>
         policy.WithOrigins(corsOrigins).AllowAnyHeader().AllowAnyMethod().AllowCredentials());
 });
 
+// За reverse-proxy (nginx в docker-compose): доверяем X-Forwarded-For/Proto, чтобы
+// работали rate limiting по IP, Secure-cookie и HSTS.
+builder.Services.Configure<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions>(o =>
+{
+    o.ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto;
+    o.KnownIPNetworks.Clear();
+    o.KnownProxies.Clear();
+    o.ForwardLimit = 1;
+});
+
 builder.Services.AddHsts(o => { o.MaxAge = TimeSpan.FromDays(365); o.IncludeSubDomains = true; });
 
 var app = builder.Build();
@@ -165,6 +175,7 @@ using (var scope = app.Services.CreateScope())
     await DbSeeder.SeedAsync(db, seedDemoData: app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Seed:DemoData"));
 }
 
+app.UseForwardedHeaders();
 app.UseMiddleware<ExceptionMiddleware>();
 app.UseMiddleware<SecurityHeadersMiddleware>();
 
@@ -176,7 +187,9 @@ if (app.Environment.IsDevelopment())
 else
 {
     app.UseHsts();
-    app.UseHttpsRedirection();
+    // TLS может завершаться на прокси; тогда редирект внутри сети не нужен.
+    if (app.Configuration.GetValue("Security:HttpsRedirect", true))
+        app.UseHttpsRedirection();
 }
 
 app.UseSerilogRequestLogging();

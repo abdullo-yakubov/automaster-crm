@@ -1,0 +1,50 @@
+# AutoMaster CRM: PostgreSQL + API + Web (nginx)
+# Запуск:  cp .env.example .env  →  заполнить секреты  →  docker compose up -d --build
+# Открыть: http://localhost:8080
+# Имя проекта задано явно: из кириллического имени папки compose не может его вывести
+name: automaster
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: automaster
+      POSTGRES_USER: automaster
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Задайте POSTGRES_PASSWORD в .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U automaster -d automaster"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    # Порт БД наружу не публикуется
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=automaster;Username=automaster;Password=${POSTGRES_PASSWORD}"
+      Jwt__Key: ${JWT_KEY:?Задайте JWT_KEY (32+ случайных символа) в .env}
+      Qr__SigningKey: ${QR_SIGNING_KEY:-}
+      Seed__DemoData: ${SEED_DEMO_DATA:-false}
+      Security__HttpsRedirect: "false"   # TLS завершается на внешнем прокси / nginx
+    volumes:
+      - apilogs:/app/logs
+    # В образе aspnet нет curl/wget: здоровье проверяется через nginx → GET /health
+
+  web:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "${WEB_PORT:-8080}:80"
+
+volumes:
+  pgdata:
+  apilogs:

@@ -1,0 +1,6 @@
+* text=auto
+# Файлы для Linux-контейнеров и CI — всегда LF
+*.sh text eol=lf
+Dockerfile text eol=lf
+*.conf text eol=lf
+*.yml text eol=lf

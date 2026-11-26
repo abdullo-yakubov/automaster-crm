@@ -1,0 +1,7 @@
+**/bin/
+**/obj/
+**/logs/
+**/*.user
+**/appsettings.Development.json
+AutoMaster.Tests/
+AutoMaster.Admin/

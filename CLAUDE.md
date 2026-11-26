@@ -58,6 +58,10 @@ docker compose up --build       # postgres + api + web (nginx) — см. docker-
 - Rate limit на `/auth/*` — 10/мин на IP: в тестах не логинься чаще.
 - Windows: Python нет (заглушка Store) — для скриптов используй node. curl в Git Bash портит кириллицу в `-d` → передавай тело через stdin (`--data-binary @-`).
 - Push в GitHub делает пользователь сам (remote: github.com/abdullo-yakubov/automaster-crm).
+- Папка проекта на кириллице: docker compose не выводит имя проекта → в compose задано `name: automaster`.
+- В образе `aspnet:10.0` нет curl/wget — healthcheck API только через nginx (`/health`).
+- Браузерная E2E-проверка делалась puppeteer-core из временной папки (не в репозитории): логин под 5 ролями, обход всех страниц, сбор ошибок консоли/API. Перед ней запускай API на отдельной БД с `RateLimiting__AuthPermitLimit=100`.
+- Docker Desktop у пользователя обычно не запущен: `docker compose config` работает без демона, сборку образов проверяет CI.
 
 ## Конвенции
 - Ответы и UI на русском; код/идентификаторы — английский. Коммиты на русском, с `Co-Authored-By`.
