@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { ordersService } from '../../services/orders.service';
@@ -16,14 +16,14 @@ export function OrdersPage() {
   const [showCreate, setShowCreate] = useState(false);
   const [mechanics, setMechanics] = useState<Mechanic[]>([]);
 
-  async function load() {
+  const load = useCallback(async () => {
     const res = await ordersService.list({ status: statusFilter || undefined, search: search || undefined });
     setOrders(res.items);
-  }
+  }, [statusFilter, search]);
 
   useEffect(() => {
-    load();
-  }, [statusFilter, search]);
+    void Promise.resolve().then(load);
+  }, [load]);
 
   useEffect(() => {
     mechanicsService.list().then(setMechanics).catch(() => {});

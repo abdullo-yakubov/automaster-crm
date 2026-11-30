@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { warehouseService } from '../../services/warehouse.service';
@@ -21,18 +21,18 @@ export function WarehousePage() {
   const [search, setSearch] = useState('');
   const [showCreate, setShowCreate] = useState(false);
 
-  async function load() {
+  const load = useCallback(async () => {
     const [p, s] = await Promise.all([
       warehouseService.list({ filter: filter === 'all' ? undefined : filter, search: search || undefined }),
       warehouseService.stats()
     ]);
     setParts(p);
     setStats(s);
-  }
+  }, [filter, search]);
 
   useEffect(() => {
-    load();
-  }, [filter, search]);
+    void Promise.resolve().then(load);
+  }, [load]);
 
   async function handleDelete(id: string) {
     if (!confirm('Удалить запчасть?')) return;

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { branchesService } from '../../services/branches.service';
@@ -19,13 +19,13 @@ export function BranchesPage() {
   const [branches, setBranches] = useState<Branch[]>([]);
   const [showCreate, setShowCreate] = useState(false);
 
-  async function load() {
+  const load = useCallback(async () => {
     const [k, b] = await Promise.all([branchesService.networkKpi(), branchesService.list()]);
     setKpi(k);
     setBranches(b);
-  }
+  }, []);
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { void Promise.resolve().then(load); }, [load]);
 
   async function handleDelete(id: string) {
     if (!confirm('Удалить филиал?')) return;

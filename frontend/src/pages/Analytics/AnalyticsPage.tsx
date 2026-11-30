@@ -104,7 +104,7 @@ function KpiTable() {
 
 function HeatmapView() {
   const [days, setDays] = useState(90);
-  const { data, loading, error, reload } = useAsync(() => analyticsService.heatmap(days), [days]);
+  const { data, loading, error, reload } = useAsync(() => analyticsService.heatmap(days), days);
 
   return (
     <div className="card">

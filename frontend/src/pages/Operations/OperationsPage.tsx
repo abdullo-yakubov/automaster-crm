@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { operationsService } from '../../services/operations.service';
@@ -36,36 +36,36 @@ function ChecklistsTab() {
   const [open, setOpen] = useState<ChecklistItem[]>([]);
   const [close, setClose] = useState<ChecklistItem[]>([]);
 
-  async function load() {
+  const load = useCallback(async () => {
     setOpen(await operationsService.checklist('open'));
     setClose(await operationsService.checklist('close'));
-  }
+  }, []);
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { void Promise.resolve().then(load); }, [load]);
 
   async function toggle(type: string, id: string) {
     await operationsService.toggleItem(type, id);
     load();
   }
 
-  function List({ title, type, items }: { title: string; type: string; items: ChecklistItem[] }) {
-    const done = items.filter((i) => i.isDone).length;
-    return (
-      <div className="card">
-        <h3 style={{ marginTop: 0 }}>{title} ({done}/{items.length})</h3>
-        {items.map((i) => (
-          <label key={i.id} style={{ display: 'block', marginBottom: 6 }}>
-            <input type="checkbox" checked={i.isDone} onChange={() => toggle(type, i.id)} /> {i.title}
-          </label>
-        ))}
-      </div>
-    );
-  }
-
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 16 }}>
-      <List title="Открытие сервиса" type="open" items={open} />
-      <List title="Закрытие сервиса" type="close" items={close} />
+      <Checklist title="Открытие сервиса" type="open" items={open} onToggle={toggle} />
+      <Checklist title="Закрытие сервиса" type="close" items={close} onToggle={toggle} />
+    </div>
+  );
+}
+
+function Checklist({ title, type, items, onToggle }: { title: string; type: string; items: ChecklistItem[]; onToggle: (type: string, id: string) => void }) {
+  const done = items.filter((i) => i.isDone).length;
+  return (
+    <div className="card">
+      <h3 style={{ marginTop: 0 }}>{title} ({done}/{items.length})</h3>
+      {items.map((i) => (
+        <label key={i.id} style={{ display: 'block', marginBottom: 6 }}>
+          <input type="checkbox" checked={i.isDone} onChange={() => onToggle(type, i.id)} /> {i.title}
+        </label>
+      ))}
     </div>
   );
 }

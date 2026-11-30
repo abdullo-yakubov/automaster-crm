@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { scheduleService } from '../../services/schedule.service';
@@ -16,15 +16,15 @@ export function SchedulePage() {
   const [slots, setSlots] = useState<Slot[]>([]);
   const [showCreate, setShowCreate] = useState(false);
 
-  async function load() {
+  const load = useCallback(async () => {
     const [b, s] = await Promise.all([scheduleService.bookings(date), scheduleService.slots(date)]);
     setBookings(b);
     setSlots(s);
-  }
+  }, [date]);
 
   useEffect(() => {
-    load();
-  }, [date]);
+    void Promise.resolve().then(load);
+  }, [load]);
 
   async function handleDelete(id: string) {
     if (!confirm('Отменить запись?')) return;

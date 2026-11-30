@@ -23,8 +23,10 @@ export function LoginPage() {
       setAuth(res.user, res.accessToken);
       toast.success('Добро пожаловать!');
       navigate('/dashboard');
-    } catch (err: any) {
-      if (err?.response?.status === 429) {
+    } catch (err: unknown) {
+      if (typeof err === 'object' && err !== null && 'response' in err &&
+          typeof err.response === 'object' && err.response !== null && 'status' in err.response &&
+          err.response.status === 429) {
         setError('Слишком много попыток входа. Подождите минуту и попробуйте снова.');
       } else {
         setError('Неверный email или пароль');

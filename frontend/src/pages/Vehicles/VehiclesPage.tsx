@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { vehiclesService } from '../../services/vehicles.service';
@@ -12,14 +12,14 @@ export function VehiclesPage() {
   const [search, setSearch] = useState('');
   const [showCreate, setShowCreate] = useState(false);
 
-  async function load() {
+  const load = useCallback(async () => {
     const res = await vehiclesService.list({ search: search || undefined });
     setVehicles(res.items);
-  }
+  }, [search]);
 
   useEffect(() => {
-    load();
-  }, [search]);
+    void Promise.resolve().then(load);
+  }, [load]);
 
   async function handleDelete(id: string) {
     if (!confirm('Удалить автомобиль?')) return;

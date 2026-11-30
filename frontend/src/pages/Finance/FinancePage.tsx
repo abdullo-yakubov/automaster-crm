@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { financeService } from '../../services/finance.service';
@@ -14,15 +14,15 @@ export function FinancePage() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [showCreate, setShowCreate] = useState(false);
 
-  async function load() {
+  const load = useCallback(async () => {
     const [s, tx] = await Promise.all([financeService.stats(), financeService.transactions()]);
     setStats(s);
     setTransactions(tx);
-  }
+  }, []);
 
   useEffect(() => {
-    load();
-  }, []);
+    void Promise.resolve().then(load);
+  }, [load]);
 
   return (
     <div>

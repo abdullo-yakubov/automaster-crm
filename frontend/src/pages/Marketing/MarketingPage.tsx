@@ -175,7 +175,7 @@ function PromoList({ state, onChange }: { state: ReturnType<typeof useAsync<Awai
 }
 
 function PromoModal({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
-  const defaultDate = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+  const [defaultDate] = useState(() => new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10));
   const [code, setCode] = useState('');
   const [discount, setDiscount] = useState(15);
   const [expires, setExpires] = useState(defaultDate);

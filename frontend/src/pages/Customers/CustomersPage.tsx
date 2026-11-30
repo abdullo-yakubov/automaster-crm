@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { customersService } from '../../services/customers.service';
@@ -11,14 +11,14 @@ export function CustomersPage() {
   const [search, setSearch] = useState('');
   const [showCreate, setShowCreate] = useState(false);
 
-  async function load() {
+  const load = useCallback(async () => {
     const res = await customersService.list({ search: search || undefined });
     setCustomers(res.items);
-  }
+  }, [search]);
 
   useEffect(() => {
-    load();
-  }, [search]);
+    void Promise.resolve().then(load);
+  }, [load]);
 
   async function handleDelete(id: string) {
     if (!confirm('Удалить клиента?')) return;

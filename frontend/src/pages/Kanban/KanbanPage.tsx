@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import type { DropResult } from '@hello-pangea/dnd';
 import toast from 'react-hot-toast';
@@ -10,14 +10,14 @@ import type { Order } from '../../types';
 export function KanbanPage() {
   const [columns, setColumns] = useState<{ status: string; orders: Order[] }[]>([]);
 
-  async function load() {
+  const load = useCallback(async () => {
     const data = await ordersService.kanban();
     setColumns(data);
-  }
+  }, []);
 
   useEffect(() => {
-    load();
-  }, []);
+    void Promise.resolve().then(load);
+  }, [load]);
 
   async function handleDragEnd(result: DropResult) {
     const { source, destination, draggableId } = result;
